@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Figma → Email Smart Pipeline v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#07080f;--surface:#0e101a;--surface2:#161827;--surface3:#1e2135;--border:#252840;--border2:#2f3358;--accent:#4f8dff;--accent2:#ff5f7e;--accent3:#38e8b0;--accent4:#ffbe3d;--text:#dde1f5;--muted:#5a5f82;--muted2:#8890b8;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Clash Display',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+  body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 60% 40% at 10% 20%,rgba(79,141,255,0.08) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 90% 80%,rgba(255,95,126,0.07) 0%,transparent 60%);}
+  .app{position:relative;z-index:1;max-width:1260px;margin:0 auto;padding:28px 24px 60px;}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:40px;height:40px;background:linear-gradient(135deg,#4f8dff,#7c3aed);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .logo-text .top{font-size:17px;font-weight:700;letter-spacing:-0.5px;}
+  .logo-text .sub{font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;}
+  .pills{display:flex;gap:8px;}
+  .pill{padding:4px 12px;border-radius:100px;font-size:11px;font-family:'JetBrains Mono',monospace;}
+  .pill-green{background:rgba(56,232,176,0.12);border:1px solid rgba(56,232,176,0.25);color:var(--accent3);}
+  .pill-blue{background:rgba(79,141,255,0.12);border:1px solid rgba(79,141,255,0.25);color:var(--accent);}
+  .mode-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+  .mode-card{padding:14px;border-radius:12px;border:2px solid var(--border);background:var(--surface);cursor:pointer;transition:all 0.2s;}
+  .mode-card:hover{border-color:var(--accent2);}
+  .mode-card.active{border-color:var(--accent);background:rgba(79,141,255,0.08);}
+  .mode-icon{font-size:22px;margin-bottom:6px;}
+  .mode-title{font-size:13px;font-weight:700;margin-bottom:3px;}
+  .mode-desc{font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;line-height:1.4;}
+  .mode-badge{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:100px;font-size:10px;font-family:'JetBrains Mono',monospace;background:rgba(56,232,176,0.15);color:var(--accent3);}
+  .pipeline{display:flex;align-items:center;margin-bottom:20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px;overflow-x:auto;}
+  .ps{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;font-size:11px;font-family:'JetBrains Mono',monospace;white-space:nowrap;transition:all 0.3s;flex-shrink:0;}
+  .ps .n{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;}
+  .ps.pending{color:var(--muted);}.ps.pending .n{background:var(--surface3);color:var(--muted);}
+  .ps.active{background:rgba(79,141,255,0.12);color:var(--accent);}.ps.active .n{background:var(--accent);color:white;}
+  .ps.done{color:var(--accent3);}.ps.done .n{background:var(--accent3);color:var(--bg);}
+  .pa{color:var(--border2);font-size:14px;padding:0 2px;flex-shrink:0;}
+  .main{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start;}
+  @media(max-width:860px){.main{grid-template-columns:1fr;}}
+  .left,.right{display:flex;flex-direction:column;gap:14px;}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+  .ph{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface2);}
+  .ph-title{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted2);}
+  .pb{padding:16px;}
+  .fg{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+  .fg label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+  .fg label .opt{color:var(--border2);font-weight:400;text-transform:none;}
+  input,select,textarea{background:var(--bg);border:1px solid var(--border);border-radius:9px;color:var(--text);padding:10px 13px;font-family:'JetBrains Mono',monospace;font-size:12px;width:100%;transition:border-color 0.2s,box-shadow 0.2s;outline:none;}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,141,255,0.12);}
+  input::placeholder,textarea::placeholder{color:var(--muted);}
+  textarea{resize:vertical;min-height:64px;line-height:1.5;}
+  .url-wrap{position:relative;}.url-wrap input{padding-left:34px;}
+  .url-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none;}
+  .url-tag{display:none;margin-top:5px;padding:4px 9px;border-radius:6px;font-size:11px;font-family:'JetBrains Mono',monospace;}
+  .url-tag.show{display:flex;align-items:center;gap:5px;}
+  .url-tag.proto{background:rgba(56,232,176,0.1);color:var(--accent3);border:1px solid rgba(56,232,176,0.2);}
+  .url-tag.file{background:rgba(79,141,255,0.1);color:var(--accent);border:1px solid rgba(79,141,255,0.2);}
+  .dropzone{border:2px dashed var(--border2);border-radius:12px;padding:22px;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;margin-bottom:12px;}
+  .dropzone:hover,.dropzone.drag{border-color:var(--accent);background:rgba(79,141,255,0.05);}
+  .dropzone.has-file{border-color:var(--accent3);background:rgba(56,232,176,0.05);}
+  .dropzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .dz-icon{font-size:26px;margin-bottom:6px;}
+  .dz-text{font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;line-height:1.4;}
+  .dz-preview{max-width:100%;max-height:110px;border-radius:7px;margin-top:8px;object-fit:contain;}
+  .notice{display:flex;gap:9px;padding:9px 12px;border-radius:9px;font-size:11px;line-height:1.5;margin-bottom:12px;font-family:'JetBrains Mono',monospace;}
+  .notice-yellow{background:rgba(255,190,61,0.08);border:1px solid rgba(255,190,61,0.2);color:var(--accent4);}
+  .notice-green{background:rgba(56,232,176,0.08);border:1px solid rgba(56,232,176,0.2);color:var(--accent3);}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:9px;font-family:'Clash Display',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all 0.2s;width:100%;}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none!important;box-shadow:none!important;}
+  .btn-blue{background:linear-gradient(135deg,var(--accent),#7ab3ff);color:white;}
+  .btn-blue:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(79,141,255,0.35);}
+  .btn-green{background:linear-gradient(135deg,var(--accent3),#5ef5c8);color:var(--bg);}
+  .btn-green:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(56,232,176,0.35);}
+  .btn-purple{background:linear-gradient(135deg,#a855f7,#7c3aed);color:white;}
+  .btn-purple:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(168,85,247,0.35);}
+  .btn-ghost{background:var(--surface2);border:1px solid var(--border);color:var(--muted2);width:auto;padding:6px 12px;font-size:11px;}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+  .status{display:flex;align-items:center;gap:7px;padding:9px 12px;border-radius:9px;font-size:11px;font-family:'JetBrains Mono',monospace;margin-top:10px;}
+  .status.idle{background:rgba(90,95,130,0.1);border:1px solid var(--border);color:var(--muted);}
+  .status.loading{background:rgba(79,141,255,0.1);border:1px solid rgba(79,141,255,0.3);color:var(--accent);}
+  .status.success{background:rgba(56,232,176,0.1);border:1px solid rgba(56,232,176,0.3);color:var(--accent3);}
+  .status.error{background:rgba(255,95,126,0.1);border:1px solid rgba(255,95,126,0.3);color:var(--accent2);}
+  .spinner{width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .screens-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:200px;overflow-y:auto;}
+  .sc{background:var(--surface2);border:2px solid var(--border);border-radius:9px;padding:9px;cursor:pointer;transition:all 0.2s;text-align:center;}
+  .sc:hover{border-color:var(--accent);}.sc.sel{border-color:var(--accent);background:rgba(79,141,255,0.1);}
+  .sc-thumb{width:100%;aspect-ratio:1/1.1;background:var(--surface3);border-radius:5px;margin-bottom:6px;display:flex;align-items:center;justify-content:center;font-size:20px;position:relative;}
+  .sc-check{position:absolute;top:3px;right:3px;width:15px;height:15px;background:var(--accent);border-radius:50%;display:none;align-items:center;justify-content:center;font-size:8px;color:white;}
+  .sc.sel .sc-check{display:flex;}.sc-name{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tok-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;}
+  .tok{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted2);}
+  .sw{width:12px;height:12px;border-radius:3px;border:1px solid rgba(255,255,255,0.08);flex-shrink:0;}
+  .tok-label{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;}
+  .text-preview{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:10px;max-height:140px;overflow-y:auto;}
+  .text-item{display:flex;align-items:flex-start;gap:7px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px;}
+  .text-item:last-child{border-bottom:none;}
+  .text-tag{flex-shrink:0;padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;font-family:'JetBrains Mono',monospace;}
+  .text-tag.h{background:rgba(79,141,255,0.2);color:var(--accent);}
+  .text-tag.b{background:rgba(56,232,176,0.2);color:var(--accent3);}
+  .text-tag.p{background:rgba(90,95,130,0.2);color:var(--muted2);}
+  .text-content{color:var(--text);line-height:1.3;word-break:break-word;font-family:'JetBrains Mono',monospace;}
+  .out-tabs{display:flex;gap:3px;padding:3px;background:var(--bg);border-radius:9px;margin-bottom:12px;}
+  .out-tab{flex:1;padding:7px;border:none;border-radius:7px;background:transparent;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;transition:all 0.2s;}
+  .out-tab.active{background:var(--accent);color:white;}
+  .out-tab:not(.active):hover{background:var(--surface2);color:var(--text);}
+  .code-wrap{background:var(--bg);border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+  .code-bar{display:flex;align-items:center;justify-content:space-between;padding:7px 11px;border-bottom:1px solid var(--border);background:var(--surface2);}
+  .code-lang{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted);}
+  .code-out{padding:14px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.7;color:#8892be;overflow-y:auto;max-height:420px;white-space:pre-wrap;word-break:break-all;}
+  .dl-row{display:flex;gap:8px;margin-top:10px;}.dl-row .btn{flex:1;}
+  #previewFrame{width:100%;height:500px;border:none;background:white;border-radius:0 0 14px 14px;}
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 16px;color:var(--muted);text-align:center;gap:6px;}
+
+  /* Multi-image slots */
+  .img-slot{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;position:relative;}
+  .img-slot-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .img-slot-num{width:22px;height:22px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;}
+  .img-slot-label{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);padding:6px 10px;font-family:'JetBrains Mono',monospace;font-size:11px;outline:none;}
+  .img-slot-label:focus{border-color:var(--accent);}
+  .img-slot-del{background:rgba(255,95,126,0.15);border:1px solid rgba(255,95,126,0.3);color:var(--accent2);border-radius:6px;padding:4px 8px;font-size:10px;cursor:pointer;font-family:'JetBrains Mono',monospace;}
+  .img-slot-del:hover{background:rgba(255,95,126,0.25);}
+  .img-dropzone{border:2px dashed var(--border2);border-radius:9px;padding:14px;text-align:center;cursor:pointer;position:relative;overflow:hidden;transition:all 0.2s;}
+  .img-dropzone:hover,.img-dropzone.drag{border-color:var(--accent);background:rgba(79,141,255,0.05);}
+  .img-dropzone.filled{border-color:var(--accent3);background:rgba(56,232,176,0.05);}
+  .img-dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .img-dropzone-text{font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;}
+  .img-thumb{width:100%;max-height:90px;object-fit:cover;border-radius:6px;margin-top:6px;display:none;}
+  .img-filename{font-size:10px;color:var(--accent3);font-family:'JetBrains Mono',monospace;margin-top:4px;}
+  .add-slot-btn{width:100%;padding:9px;border:2px dashed var(--border2);border-radius:9px;background:transparent;color:var(--muted2);font-family:'JetBrains Mono',monospace;font-size:12px;cursor:pointer;transition:all 0.2s;margin-top:4px;}
+  .add-slot-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .empty .emo{font-size:26px;}.empty p{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.5;}
+  .sel-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .sel-row span{font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;}
+  .hint{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:8px;padding:7px;background:var(--surface2);border-radius:7px;border:1px dashed var(--border2);}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">
+        <div class="top">Figma → Email</div>
+        <div class="sub">smart pipeline v3 · localhost:3000</div>
+      </div>
+    </div>
+    <div class="pills">
+      <div class="pill pill-green">🟢 Server Active</div>
+      <div class="pill pill-blue">✦ Vision + API + Text</div>
+    </div>
+  </header>
+
+  <div class="mode-bar">
+    <div class="mode-card active" onclick="setMode('smart',this)">
+      <div class="mode-icon">🧠</div>
+      <div class="mode-title">Smart (Best)</div>
+      <div class="mode-desc">Screenshot + Figma API + deep text extraction. Most pixel-accurate.</div>
+      <div class="mode-badge">✦ All 3 combined</div>
+    </div>
+    <div class="mode-card" onclick="setMode('screenshot',this)">
+      <div class="mode-icon">📸</div>
+      <div class="mode-title">Screenshot Only</div>
+      <div class="mode-desc">Upload Figma screenshot. Claude reads it visually to match design.</div>
+      <div class="mode-badge">No Figma token needed</div>
+    </div>
+    <div class="mode-card" onclick="setMode('api',this)">
+      <div class="mode-icon">🔌</div>
+      <div class="mode-title">API Only</div>
+      <div class="mode-desc">Deep Figma API: extracts all text, colors, fonts, structure.</div>
+      <div class="mode-badge">Most data extracted</div>
+    </div>
+  </div>
+
+  <div class="pipeline">
+    <div class="ps active" id="pt1"><div class="n">1</div> Setup</div><div class="pa">›</div>
+    <div class="ps pending" id="pt2"><div class="n">2</div> Upload/Fetch</div><div class="pa">›</div>
+    <div class="ps pending" id="pt3"><div class="n">3</div> Review</div><div class="pa">›</div>
+    <div class="ps pending" id="pt4"><div class="n">4</div> Format</div><div class="pa">›</div>
+    <div class="ps pending" id="pt5"><div class="n">5</div> Generate</div><div class="pa">›</div>
+    <div class="ps pending" id="pt6"><div class="n">6</div> Download</div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="panel" id="figmaPanel">
+        <div class="ph"><div class="ph-title">🔑 Figma Connection</div></div>
+        <div class="pb">
+          <div class="notice notice-yellow">⚠️ Token needed for private files only.</div>
+          <div class="fg">
+            <label>Personal Access Token <span class="opt">(optional)</span></label>
+            <input type="password" id="figmaToken" placeholder="figd_xxxxxxxxxxxxxxxx"/>
+          </div>
+          <div class="fg">
+            <label>Figma URL</label>
+            <div class="url-wrap">
+              <span class="url-icon">🔗</span>
+              <input type="url" id="figmaUrl" placeholder="Paste prototype or file URL…" oninput="detectUrl(this.value)"/>
+            </div>
+            <div class="url-tag" id="urlTag"></div>
+          </div>
+          <button class="btn btn-blue" id="fetchBtn" onclick="fetchDesign()">⬇ Fetch Design Screens</button>
+          <div class="status idle" id="fetchStatus"><span>⏳</span> Waiting for URL…</div>
+        </div>
+      </div>
+
+      <div class="panel" id="screenshotPanel">
+        <div class="ph">
+          <div class="ph-title">📸 Design Images</div>
+          <button class="btn btn-ghost" onclick="addImageSlot()">+ Add Image</button>
+        </div>
+        <div class="pb">
+          <div class="notice notice-green">✦ Upload your Figma screenshot + any section images. Label each one so Claude knows where it goes.</div>
+          <div id="imageSlots"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><div class="ph-title">⚙️ Output Settings</div></div>
+        <div class="pb">
+          <div class="fg">
+            <label>Template Name</label>
+            <input type="text" id="tplName" placeholder="e.g. The Magazine Email"/>
+          </div>
+          <div class="fg">
+            <label>Output Format</label>
+            <div class="out-tabs" style="margin-bottom:0">
+              <button class="out-tab active" onclick="setFmt('html',this)">HTML+CSS</button>
+              <button class="out-tab" onclick="setFmt('mjml',this)">MJML</button>
+              <button class="out-tab" onclick="setFmt('tailwind',this)">Tailwind</button>
+            </div>
+          </div>
+          <div class="fg">
+            <label>Extra Instructions <span class="opt">(optional)</span></label>
+            <textarea id="extraInstr" placeholder="e.g. Keep teal header, add unsubscribe footer…"></textarea>
+          </div>
+          <button class="btn btn-purple" id="genBtn" onclick="generateEmail()" disabled>✨ Generate Pixel-Accurate Email</button>
+          <div class="status idle" id="genStatus"><span>⏳</span> Upload screenshot or fetch design first…</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="panel">
+        <div class="ph">
+          <div class="ph-title">📱 Screens</div>
+          <div style="display:flex;gap:5px;">
+            <button class="btn btn-ghost" onclick="selAll(true)">All</button>
+            <button class="btn btn-ghost" onclick="selAll(false)">None</button>
+          </div>
+        </div>
+        <div class="pb" id="screensWrap">
+          <div class="empty"><div class="emo">🖼</div><p>Fetch Figma design to see screens,<br>or upload a screenshot to start.</p></div>
+        </div>
+      </div>
+
+      <div class="panel" id="textPanel" style="display:none;">
+        <div class="ph"><div class="ph-title">📝 Extracted Text (Real Content)</div></div>
+        <div class="pb">
+          <div class="notice notice-green">✦ This actual text from Figma will be used — no generic placeholders!</div>
+          <div class="text-preview" id="textContent"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="tokPanel" style="display:none;">
+        <div class="ph"><div class="ph-title">🎨 Design Tokens</div></div>
+        <div class="pb" id="tokContent"></div>
+      </div>
+
+      <div class="panel" id="outPanel" style="display:none;">
+        <div class="ph">
+          <div class="ph-title">💻 Generated Code</div>
+          <div style="display:flex;gap:5px;">
+            <button class="btn btn-ghost" id="prevBtn" onclick="togglePreview()">👁 Preview</button>
+            <button class="btn btn-ghost" onclick="copyCode()">📋 Copy</button>
+          </div>
+        </div>
+        <div id="codeView">
+          <div class="code-wrap">
+            <div class="code-bar"><span class="code-lang" id="codeLang">HTML</span></div>
+            <div class="code-out" id="codeOut"></div>
+          </div>
+          <div class="dl-row">
+            <button class="btn btn-green" onclick="dlFile()">⬇ Download File</button>
+          </div>
+        </div>
+        <div id="prevView" style="display:none;">
+          <iframe id="previewFrame"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ────────────────────────────────────────────────
+const S={mode:'smart',token:'',fileKey:'',nodeId:'',screens:[],extracted:null,fmt:'html',code:'',
+  imageSlots:[] // [{id, label, file, previewUrl}]
+};
+
+let slotCounter = 0;
+
+// ── Mode ─────────────────────────────────────────────────
+function setMode(m,el){
+  S.mode=m;
+  document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('figmaPanel').style.display=(m==='smart'||m==='api')?'block':'none';
+  document.getElementById('screenshotPanel').style.display=(m==='smart'||m==='screenshot')?'block':'none';
+  if(m==='screenshot'&&S.imageSlots.some(s=>s.file)){
+    document.getElementById('genBtn').disabled=false;
+    setStatus('genStatus','success','Images ready — click Generate!');
+  }
+}
+
+// ── URL Detection ─────────────────────────────────────────
+function detectUrl(v){
+  const el=document.getElementById('urlTag');el.className='url-tag';el.innerHTML='';
+  if(!v)return;const p=parseUrl(v);if(!p)return;
+  S.fileKey=p.fileKey;S.nodeId=p.nodeId||'';
+  el.className=`url-tag show ${p.type==='prototype'?'proto':'file'}`;
+  el.innerHTML=`<span>${p.type==='prototype'?'🟢 Prototype':'🔵 File'}</span> · ${p.fileKey}${p.nodeId?' · node:'+p.nodeId:''}`;
+  setStep(2);
+}
+
+function parseUrl(u){
+  u=u.trim();
+  let m=u.match(/figma\.com\/proto\/([^\/\?#]+)/);
+  if(m){const n=u.match(/[?&]node-id=([^&]+)/);return{type:'prototype',fileKey:m[1],nodeId:n?decodeURIComponent(n[1]):''}}
+  m=u.match(/figma\.com\/(?:file|design)\/([^\/\?#]+)/);
+  if(m){const n=u.match(/[?&]node-id=([^&]+)/);return{type:'file',fileKey:m[1],nodeId:n?decodeURIComponent(n[1]):''}}
+  if(/^[a-zA-Z0-9_-]{15,30}$/.test(u))return{type:'file',fileKey:u,nodeId:''};
+  return null;
+}
+
+// ── Multi-image Slots ─────────────────────────────────────
+const defaultLabels = [
+  'Full design screenshot',
+  'Hero / header image',
+  'Section 2 image',
+  'Section 3 image',
+  'Footer image',
+];
+
+function initSlots(){
+  // Start with 1 slot — the main screenshot
+  addImageSlot('Full design screenshot');
+}
+
+function addImageSlot(defaultLabel){
+  const id = ++slotCounter;
+  const label = defaultLabel || `Image ${id}`;
+  const slot = {id, label, file:null, previewUrl:null};
+  S.imageSlots.push(slot);
+  renderSlots();
+}
+
+function removeSlot(id){
+  S.imageSlots = S.imageSlots.filter(s=>s.id!==id);
+  renderSlots();
+  checkCanGenerate();
+}
+
+function updateLabel(id, val){
+  const slot = S.imageSlots.find(s=>s.id===id);
+  if(slot) slot.label = val;
+}
+
+function renderSlots(){
+  const container = document.getElementById('imageSlots');
+  container.innerHTML = S.imageSlots.map((slot,i) => `
+    <div class="img-slot" id="slot-${slot.id}">
+      <div class="img-slot-header">
+        <div class="img-slot-num">${i+1}</div>
+        <input class="img-slot-label" value="${slot.label}"
+          placeholder="Label e.g. Hero image, Header screenshot…"
+          oninput="updateLabel(${slot.id}, this.value)" />
+        ${S.imageSlots.length > 1 ? `<button class="img-slot-del" onclick="removeSlot(${slot.id})">✕ Remove</button>` : ''}
+      </div>
+      <div class="img-dropzone ${slot.file?'filled':''}" id="dz-${slot.id}"
+        ondragover="slotDrag(event,${slot.id},true)"
+        ondragleave="slotDrag(event,${slot.id},false)"
+        ondrop="slotDrop(event,${slot.id})">
+        <input type="file" accept="image/*" onchange="slotFileSelect(event,${slot.id})"/>
+        <div class="img-dropzone-text">
+          ${slot.file
+            ? `<span style="color:var(--accent3)">✅ ${slot.file.name}</span>`
+            : `🖼 Drop image here or click to browse`}
+        </div>
+        ${slot.previewUrl ? `<img src="${slot.previewUrl}" class="img-thumb" style="display:block;" />` : ''}
+      </div>
+    </div>
+  `).join('') + `
+    <button class="add-slot-btn" onclick="addImageSlot()">+ Add another image</button>`;
+}
+
+function slotDrag(e,id,over){
+  e.preventDefault();
+  document.getElementById('dz-'+id)?.classList.toggle('drag',over);
+}
+
+function slotDrop(e,id){
+  e.preventDefault();
+  document.getElementById('dz-'+id)?.classList.remove('drag');
+  handleSlotFile(e.dataTransfer.files[0], id);
+}
+
+function slotFileSelect(e,id){
+  handleSlotFile(e.target.files[0], id);
+}
+
+function handleSlotFile(file, id){
+  if(!file||!file.type.startsWith('image/'))return;
+  const slot = S.imageSlots.find(s=>s.id===id);
+  if(!slot)return;
+  slot.file = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    slot.previewUrl = e.target.result;
+    renderSlots();
+    checkCanGenerate();
+  };
+  reader.readAsDataURL(file);
+}
+
+function checkCanGenerate(){
+  const hasImage = S.imageSlots.some(s=>s.file);
+  document.getElementById('genBtn').disabled = !hasImage;
+  if(hasImage){
+    const count = S.imageSlots.filter(s=>s.file).length;
+    setStatus('genStatus','success',`${count} image${count>1?'s':''} ready — click Generate!`);
+    setStep(3);
+  }
+}
+
+// Init slots on load
+initSlots();
+
+async function fetchDesign(){
+  const url=document.getElementById('figmaUrl').value.trim();
+  const p=parseUrl(url);
+  if(!p){setStatus('fetchStatus','error','Could not parse Figma URL.');return;}
+  S.fileKey=p.fileKey;S.nodeId=p.nodeId;S.token=document.getElementById('figmaToken').value.trim();
+  document.getElementById('fetchBtn').disabled=true;
+  setStatus('fetchStatus','loading','Fetching Figma design data…');
+  try{
+    let apiUrl=`/api/figma/${S.fileKey}`;
+    if(S.nodeId)apiUrl+=`?nodeId=${encodeURIComponent(S.nodeId)}`;
+    const headers={};if(S.token)headers['x-figma-token']=S.token;
+    const res=await fetch(apiUrl,{headers});const data=await res.json();
+    if(!res.ok)throw new Error(data.error||'Figma error');
+    S.extracted=data.extracted;S.screens=data.extracted.screens||[];
+    renderScreens();renderTokens();renderTextContent();
+    setStatus('fetchStatus','success',`✅ "${data.extracted.fileName}" — ${S.screens.length} screens, ${data.extracted.texts?.length||0} text nodes.`);
+    document.getElementById('genBtn').disabled=false;setStep(3);
+  }catch(e){setStatus('fetchStatus','error',e.message);}
+  document.getElementById('fetchBtn').disabled=false;
+}
+
+function renderScreens(){
+  const el=document.getElementById('screensWrap');
+  if(!S.screens.length){el.innerHTML='<div class="empty"><div class="emo">🔍</div><p>No frames found.</p></div>';return;}
+  el.innerHTML=`<div class="sel-row"><span>${S.screens.length} screens found</span><span style="color:var(--accent3);font-size:10px;">each = email section</span></div>
+    <div class="screens-grid">${S.screens.map((s,i)=>`<div class="sc sel" onclick="toggleSc(${i})" id="sc${i}"><div class="sc-thumb"><div class="sc-check">✓</div>${{FRAME:'🖼',COMPONENT:'🧩',SECTION:'📂'}[s.type]||'📄'}</div><div class="sc-name">${s.name}</div></div>`).join('')}</div>
+    <div class="hint">💡 Each selected screen → email section</div>`;
+  S.screens.forEach(s=>s.sel=true);setStep(4);
+}
+
+function toggleSc(i){S.screens[i].sel=!S.screens[i].sel;document.getElementById('sc'+i).classList.toggle('sel',S.screens[i].sel);}
+function selAll(v){S.screens.forEach((s,i)=>{s.sel=v;document.getElementById('sc'+i)?.classList.toggle('sel',v);});}
+
+function renderTextContent(){
+  if(!S.extracted?.texts?.length)return;
+  document.getElementById('textPanel').style.display='block';
+  document.getElementById('textContent').innerHTML=S.extracted.texts.slice(0,25).map(t=>{
+    const tag=t.isHeading?'h':t.isButton?'b':'p';
+    const label=t.isHeading?'H':t.isButton?'BTN':'P';
+    return`<div class="text-item"><span class="text-tag ${tag}">${label}</span><span class="text-content">${t.content}</span></div>`;
+  }).join('');
+}
+
+function renderTokens(){
+  if(!S.extracted)return;
+  document.getElementById('tokPanel').style.display='block';
+  document.getElementById('tokContent').innerHTML=`
+    <div class="tok-label">Colors (${S.extracted.colors.length})</div>
+    <div class="tok-row">${S.extracted.colors.map(c=>`<div class="tok"><div class="sw" style="background:${c}"></div>${c}</div>`).join('')||'<span style="color:var(--muted)">None</span>'}</div>
+    <div class="tok-label" style="margin-top:8px;">Fonts (${S.extracted.fonts.length})</div>
+    <div class="tok-row">${S.extracted.fonts.map(f=>`<div class="tok">🔤 ${f}</div>`).join('')||'<span style="color:var(--muted)">None</span>'}</div>`;
+}
+
+async function generateEmail(){
+  const extra=document.getElementById('extraInstr').value.trim();
+  const name=document.getElementById('tplName').value.trim()||S.extracted?.fileName||'Email Template';
+  document.getElementById('genBtn').disabled=true;
+  const filledSlots=S.imageSlots.filter(s=>s.file);
+  setStatus('genStatus','loading',`Sending ${filledSlots.length} image${filledSlots.length>1?'s':''} to Claude…`);
+  setStep(5);
+  try{
+    let code='';
+    if(S.mode==='smart'||S.mode==='screenshot'){
+      const form=new FormData();
+      // Append all images with their slot index and label
+      filledSlots.forEach((slot,i)=>{
+        form.append(`image_${i}`, slot.file);
+        form.append(`label_${i}`, slot.label);
+      });
+      form.append('imageCount', filledSlots.length);
+      form.append('format', S.fmt);
+      form.append('extraInstructions', extra);
+      const endpoint=S.mode==='smart'?'/api/smart-generate':'/api/screenshot-to-html';
+      const key=S.mode==='smart'?'extractedData':'extractedTokens';
+      form.append(key, JSON.stringify(S.extracted||{}));
+      const res=await fetch(endpoint,{method:'POST',body:form});
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error||'Generation failed');
+      code=cleanCode(data.content?.map(c=>c.text||'').join('')||'');
+    }else{
+      const sel=S.screens.filter(s=>s.sel);
+      const prompt=buildApiPrompt(sel,S.extracted,S.fmt,name,extra);
+      const res=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:prompt}]})});
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error||'Generation failed');
+      code=cleanCode(data.content?.map(c=>c.text||'').join('')||'');
+    }
+    S.code=code;
+    document.getElementById('codeOut').textContent=code;
+    document.getElementById('codeLang').textContent=S.fmt.toUpperCase();
+    document.getElementById('outPanel').style.display='block';
+    document.getElementById('codeView').style.display='block';
+    document.getElementById('prevView').style.display='none';
+    setStatus('genStatus','success',`✅ Email generated from ${filledSlots.length} image${filledSlots.length>1?'s':''}!`);
+    setStep(6);
+  }catch(e){setStatus('genStatus','error',e.message);}
+  document.getElementById('genBtn').disabled=false;
+}
+
+function buildApiPrompt(screens,extracted,fmt,name,extra){
+  const screenList=screens.map((s,i)=>`Section ${i+1}: "${s.name}"`).join('\n');
+  const texts=extracted?.texts?.map(t=>`"${t.content}" (${t.isHeading?'HEADING':t.isButton?'BUTTON':'body'})`).slice(0,30).join('\n')||'';
+  const fmtGuide={html:'TABLE-based layout, ALL inline CSS, max 600px, Outlook-safe. Output complete HTML only.',mjml:'Complete MJML v4 template. Output MJML only.',tailwind:'HTML with Tailwind CDN. Output HTML only.'};
+  return`You are an expert email HTML developer. Convert this Figma design to a production email.
+FILE: "${name}" | COLORS: ${extracted?.colors?.join(', ')||''} | FONTS: ${extracted?.fonts?.join(', ')||'Arial'}
+SCREENS:\n${screenList}\nALL TEXT:\n${texts}\nBUTTONS: ${extracted?.buttons?.join(', ')||''}
+${extra?`REQUIREMENTS: ${extra}`:''}
+${fmtGuide[fmt]}
+Use ONLY the actual text above. Match the visual hierarchy precisely.`;
+}
+
+function cleanCode(r){return r.replace(/^```[\w]*\n?/,'').replace(/\n?```$/,'').trim();}
+function setFmt(f,el){S.fmt=f;document.querySelectorAll('.out-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');}
+function setStep(n){for(let i=1;i<=6;i++){const el=document.getElementById('pt'+i);el.className='ps '+(i<n?'done':i===n?'active':'pending');}}
+function setStatus(id,type,msg){const el=document.getElementById(id);const icons={idle:'⏳',loading:'',success:'✅',error:'❌'};el.className='status '+type;el.innerHTML=type==='loading'?`<div class="spinner"></div> ${msg}`:`<span>${icons[type]}</span> ${msg}`;}
+function togglePreview(){const cv=document.getElementById('codeView'),pv=document.getElementById('prevView'),btn=document.getElementById('prevBtn');if(pv.style.display==='none'){const f=document.getElementById('previewFrame'),d=f.contentDocument||f.contentWindow.document;d.open();d.write(S.code);d.close();cv.style.display='none';pv.style.display='block';btn.textContent='← Code';}else{pv.style.display='none';cv.style.display='block';btn.textContent='👁 Preview';}}
+function copyCode(){navigator.clipboard.writeText(S.code).then(()=>{const b=event.target,o=b.textContent;b.textContent='✅ Copied!';setTimeout(()=>b.textContent=o,1500);});}
+function dlFile(){const ext={html:'html',mjml:'mjml',tailwind:'html'}[S.fmt];const n=(document.getElementById('tplName').value.trim()||'email').replace(/\s+/g,'-').toLowerCase();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([S.code],{type:'text/html'}));a.download=`${n}.${ext}`;a.click();}
+</script>
+</body>
+</html>
